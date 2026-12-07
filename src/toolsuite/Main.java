@@ -1,5 +1,6 @@
 package toolsuite;
 
+import java.awt.GraphicsEnvironment;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -14,14 +15,22 @@ import toolsuite.cli.DedupeTool;
 import toolsuite.cli.GlossaryTool;
 import toolsuite.cli.SummationTool;
 import toolsuite.cli.Tool;
+import toolsuite.gui.WorkbenchFrame;
 
-/** Entry point: a numbered menu over the math and text tools. */
+/** Entry point: the desktop workbench, or a numbered menu when there is no display. */
 public final class Main {
 
     private Main() {
     }
 
     public static void main(String[] args) throws IOException {
+        // macOS reads the menu-bar name once, before the first window, and otherwise shows the class name.
+        System.setProperty("apple.awt.application.name", "Toolsuite");
+        boolean forceTerminal = Arrays.asList(args).contains("--terminal");
+        if (!forceTerminal && !GraphicsEnvironment.isHeadless()) {
+            WorkbenchFrame.launch();
+            return;
+        }
         Charset terminal = Charset.defaultCharset();
         Console console = new Console(
                 new BufferedReader(new InputStreamReader(System.in, terminal)),

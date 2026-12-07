@@ -26,6 +26,10 @@ public final class Pipeline {
         Listener NONE = new Listener() {
         };
 
+        /** Called for each line that leaves the pipeline exactly as it entered. */
+        default void unchanged(long lineNumber, Line line) {
+        }
+
         default void removed(long lineNumber, Line line) {
         }
 
@@ -69,6 +73,8 @@ public final class Pipeline {
             if (!current.content().equals(original.content())) {
                 changed++;
                 listener.changed(read, original, current);
+            } else {
+                listener.unchanged(read, original);
             }
             kept++;
             sink.accept(current);

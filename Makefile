@@ -1,32 +1,30 @@
-# Builds and tests with nothing but a JDK (8 or newer).
+# Builds and tests with nothing but a JDK (21 or newer).
 JAVAC   ?= javac
 JAVA    ?= java
 JAR     ?= jar
-RELEASE ?= 8
+RELEASE ?= 21
 BUILD   := build
+FLAGS   := --release $(RELEASE) -encoding UTF-8
 
-ifeq ($(shell $(JAVAC) -version 2>&1 | grep -q '1\.8' && echo legacy),legacy)
-  TARGET_FLAGS := -source 1.8 -target 1.8
-else
-  TARGET_FLAGS := --release $(RELEASE) -Xlint:-options
-endif
-
-.PHONY: build test start clean
+.PHONY: build test start terminal clean
 
 build:
-	@mkdir -p $(BUILD)/classes
+	@rm -rf $(BUILD)/classes && mkdir -p $(BUILD)/classes
 	@find src -name '*.java' > $(BUILD)/sources.txt
-	$(JAVAC) $(TARGET_FLAGS) -encoding UTF-8 -Xlint:all -d $(BUILD)/classes @$(BUILD)/sources.txt
-	$(JAR) cfe $(BUILD)/toolsuite.jar toolsuite.Main -C $(BUILD)/classes .
+	$(JAVAC) $(FLAGS) -Xlint:all -Werror -d $(BUILD)/classes @$(BUILD)/sources.txt
+	$(JAR) --create --file $(BUILD)/toolsuite.jar --main-class toolsuite.Main -C $(BUILD)/classes .
 
 test: build
-	@mkdir -p $(BUILD)/test-classes
+	@rm -rf $(BUILD)/test-classes && mkdir -p $(BUILD)/test-classes
 	@find test -name '*.java' > $(BUILD)/test-sources.txt
-	$(JAVAC) $(TARGET_FLAGS) -encoding UTF-8 -cp $(BUILD)/classes -d $(BUILD)/test-classes @$(BUILD)/test-sources.txt
-	$(JAVA) -Xmx64m -cp $(BUILD)/classes:$(BUILD)/test-classes toolsuite.testing.TestRunner $(BUILD)/test-classes
+	$(JAVAC) $(FLAGS) -cp $(BUILD)/classes -d $(BUILD)/test-classes @$(BUILD)/test-sources.txt
+	$(JAVA) -Xmx64m -Djava.awt.headless=true -cp $(BUILD)/classes:$(BUILD)/test-classes toolsuite.testing.TestRunner $(BUILD)/test-classes
 
 start: build
 	$(JAVA) -jar $(BUILD)/toolsuite.jar
+
+terminal: build
+	$(JAVA) -jar $(BUILD)/toolsuite.jar --terminal
 
 clean:
 	rm -rf $(BUILD)

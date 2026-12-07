@@ -1,6 +1,6 @@
 # How Toolsuite works
 
-Toolsuite is a small Java 8 terminal program with three utilities: exact summation, duplicate-line removal, and glossary extraction from saved web pages. Each one is simple on its own. The interesting part is doing them **correctly** — no overflow, no lost line endings, no corrupted output, no running out of memory — with nothing but the JDK. This document walks through each technique and the trap it avoids.
+Toolsuite is a small Java 21 desktop and terminal program with three utilities: exact summation, duplicate-line removal, and glossary extraction from saved web pages. Each one is simple on its own. The interesting part is doing them **correctly** — no overflow, no lost line endings, no corrupted output, no running out of memory — with nothing but the JDK. This document walks through each technique and the trap it avoids.
 
 ## 1. Exact summation without overflow
 
@@ -92,3 +92,23 @@ The tests follow the same layering as the code:
 - **Unit tests** cover the pure pieces: summation boundaries, terminator handling, dedupe policies, and entity decoding.
 - **Contract-style tests** cover the atomic writer: success replaces the target, and failure leaves it byte-for-byte intact with no stray temp files.
 - **Journey tests** drive the real menu with scripted keystrokes against a temp folder. Since a CLI has no browser to automate, this is its end-to-end test. They check that the source file is never overwritten, that an existing output needs confirmation, and that malformed input writes nothing.
+
+## 9. Previewing changes without a diff algorithm
+
+A general diff has to compare two sequences because anything may have moved. Pipeline stages cannot reorder or insert lines, so each input line is simply kept, changed or removed where it stands. The edit script falls out of the same streaming pass that does the work.
+
+`Previewer` collects only the requested window and stops reading once it is full. Dedupe depends on every earlier line, so a later page replays from the top of the file. That trades time for memory: paging deep into a huge file re-reads it, but never holds it. Long lines are clipped for display only, and the dedupe stage is capped at two million distinct lines to protect the heap.
+
+## 10. Undo as configurations, not copies
+
+The workbench stores a history of immutable `List<StageSpec>` values. Undo restores an earlier list and the preview is recomputed, so undo costs a few bytes per step however large the file is.
+
+## 11. Replacing files deliberately
+
+Export asks what it is about to destroy: nothing, another file, or the opened source. The caller must pass back that exact answer as confirmation, so a "replace this other file" yes can never authorize overwriting the source. The source stream is closed before the atomic move.
+
+## 12. A thin Swing layer
+
+Swing code only wires controls to the models above, and file work runs on a `SwingWorker`. A request counter discards a slow preview that finishes after a newer one. Controls have mnemonics and accessible names, and change status is written as text rather than shown by color. The window itself has no automated test; the models underneath do.
+
+The build targets `--release 21`, a long-term release that provides records and exhaustive switch expressions. A runtime image made with `jpackage` would remove the Java install for end users, but none is supplied here.

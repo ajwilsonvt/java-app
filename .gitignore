@@ -1,4 +1,8 @@
-# ignore
-bin
-.DS*
+# Build output
+build/
+bin/
+bin-test/
+
+# OS and editor files
+.DS_Store
 ._*
